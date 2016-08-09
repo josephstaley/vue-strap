@@ -1,5 +1,5 @@
 <template>
-  <label :class="[(group?'btn btn-':'cb cb-')+type,{'active':checked}]">
+  <label :class="[(group||button?'btn btn-':'cb cb-')+typeColor,{'active':checked}]">
     <input type="checkbox" autocomplete="off"
       v-el:input
       :checked="checked"
@@ -19,12 +19,13 @@ import coerceBoolean from './utils/coerceBoolean.js'
 export default {
   props: {
     value: {
-      twoWay: true,
       type: String,
       default: null
     },
     checked: {
-      twoWay: true,
+      twoWay: true
+    },
+    button: {
       type: Boolean,
       coerce: coerceBoolean,
       default: false
@@ -49,21 +50,27 @@ export default {
     }
   },
   computed: {
+    active () {
+      return this.group ? ~this.$parent.value.indexOf(this.value) : this.checked === this.value
+    },
     group () {
       return this.$parent && this.$parent._checkboxGroup
     },
-    bsForm () {
-      return true
-    },
-    input () {
-      return true
+    typeColor () {
+      return (this.type || (this.$parent && this.$parent.type)) || 'default'
     }
   },
   created () {
-    this.type = (this.group && this.$parent.type ? this.$parent.type : this.type) || 'default'
-    if (!this.group) return
+    const parent = this.$parent
+    if (!parent) return
+    if (parent._btnGroup && !parent._radioGroup) {
+      parent._checkboxGroup = true
+    }
+  },
+  ready () {
+    if (!this.$parent._checkboxGroup) return
     if (this.$parent.value.length) {
-      this.checked = this.$parent.value.indexOf(this.value) > -1
+      this.checked = ~this.$parent.value.indexOf(this.value)
     } else if (this.checked) {
       this.$parent.value.push(this.value)
     }
@@ -74,7 +81,7 @@ export default {
     },
     toggle () {
       this.focus()
-      this.checked = !this.checked
+      this.checked = this.checked === this.value ? null : this.value
       if (this.group) {
         const parent = this.$parent
         const index = parent.value.indexOf(this.value)
@@ -104,7 +111,7 @@ label.cb > input {
 }
 label.cb > input ~ .icon {
   position: absolute;
-  top: .15rem;
+  top: .2rem;
   left: 0;
   display: block;
   width: 1.4rem;
@@ -156,5 +163,10 @@ label.cb.active.cb-warning > input:not(:disabled):not([readonly]) ~ .icon {
 }
 label.cb.active.cb-danger > input:not(:disabled):not([readonly]) ~ .icon {
   background-color: #d9534f;
+}
+label.btn > input {
+  position: absolute;
+  clip: rect(0,0,0,0);
+  pointer-events: none;
 }
 </style>
